@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
+<title>FC 27 club draw</title>
+<meta name="claude:search" content="Spin the wheel to draft FC 27 three-and-a-half and four star men's clubs for an eight player league. Each club has a transfer budget by tier, stronger clubs getting less. Includes a searchable club list and editable budgets.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<style>
+/* layout: draw, league table, results, signings, budgets, clubs. Single arcade look */
+:root{--bg:#141233;--card:#221f52;--fg:#f4f4f4;--mute:#b4b0e6;--acc:#4dff88;--gold:#ffd23f;--on:#08210f;--edge:#000;color-scheme:dark}
+body{background:var(--bg) linear-gradient(transparent 50%,rgba(255,255,255,.025) 50%) 0 0/100% 4px;color:var(--fg);font:20px/1.25 VT323,monospace}
+main{max-width:640px;margin:auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,button.go{font-family:"Press Start 2P",monospace;font-weight:400}
+h1{font-size:22px;line-height:1.5;margin:0;color:var(--gold);text-shadow:3px 3px 0 var(--edge)}h2{font-size:13px;line-height:1.6;margin:32px 0 10px;color:var(--acc)}p{color:var(--mute);margin:6px 0 12px}
+button,input,select{font:inherit;color:var(--fg);background:var(--card);border:3px solid var(--fg);border-radius:0;box-shadow:4px 4px 0 var(--edge);padding:6px 8px;min-width:0}
+button{cursor:pointer}button:active{transform:translate(4px,4px);box-shadow:none}button.go{background:var(--acc);color:var(--on);width:100%;padding:14px;font-size:13px}button:disabled{opacity:.5}button[aria-pressed="true"]{background:var(--gold);color:var(--on)}
+input[type=checkbox]{width:22px;height:22px;box-shadow:none;accent-color:var(--acc)}#fix input{width:3.2em}#fix button{padding:2px 8px}#fix td,#list td,#list th{padding:6px 4px}#list input[type=number]{width:3.6em}#list td:nth-child(3){white-space:nowrap}#list{font-size:18px}#list td:nth-child(2){overflow-wrap:anywhere}#list input[type=number]{padding:4px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+ol{padding-left:24px}#msg,#rmsg{min-height:1.3em;color:var(--gold)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}#fxl td:last-child button{padding:2px 10px}#fxl table{margin-bottom:6px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wheel{position:relative;width:min(100%,360px);margin:16px auto}canvas{width:100%;display:block}
+.pin{position:absolute;left:50%;top:-4px;margin-left:-11px;border:11px solid transparent;border-top:22px solid var(--gold)}
+#out{text-align:center;color:var(--gold);min-height:2.6em;margin:8px 0}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card);border:3px solid var(--fg)}td,th{padding:6px 7px;border-bottom:2px solid var(--edge);text-align:left}th{color:var(--gold);font-weight:400}td:last-child,th:last-child{text-align:right;white-space:nowrap}
+#tbl td,#tbl th{padding:6px 4px}#tbl tr:nth-child(2) td{color:var(--acc)}
+td input{width:5.5em;text-align:right}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.row>*{flex:1}
+</style>
+</head><body>
+<main>
+<h1>FC 27 club draw</h1>
+<p>8 players, men's 3.5 and 4 star clubs. Stronger tier, smaller budget.</p>
+<p id="sync" role="status"></p>
+<nav><button id="t-draw" aria-pressed="true">Draw</button><button id="t-sign" aria-pressed="false">Signings</button><button id="t-table" aria-pressed="false">Table</button><button id="t-fixtures" aria-pressed="false">Fixtures</button><button id="t-results" aria-pressed="false">Results</button><button id="t-history" aria-pressed="false">History</button><button id="t-admin" aria-pressed="false">Admin</button></nav>
+<section id="draw">
+
+<div class="g" id="players"></div>
+<div class="row"><select id="pool" aria-label="Wheel pool"><option value="0">Both 3.5 and 4 star</option><option value="4">4 star clubs only</option><option value="3.5">3.5 star clubs only</option></select></div>
+<div class="wheel"><div class="pin"></div><canvas id="c" width="720" height="720" aria-hidden="true"></canvas></div>
+<div id="out" aria-live="polite"></div>
+<button class="go" id="spin">Spin</button>
+<h2>The draw</h2><table id="res"></table>
+<div class="row"><button id="copy">Copy results</button><button id="reset">Reset draw</button></div>
+</section>
+<section id="sign" hidden>
+<h2>Signing order and money left</h2><table id="ord"></table>
+<h2>Log a signing</h2>
+<div class="g"><select id="sm" aria-label="Manager"></select><input id="sn" placeholder="Player signed" aria-label="Player signed"><input id="sr" type="number" min="1" max="99" placeholder="Rating" aria-label="Rating"><input id="sf" type="number" min="0" step="0.1" placeholder="Fee £m" aria-label="Fee in millions"></div>
+<div class="row"><button id="add">Add signing</button><button id="undo">Undo last</button></div>
+<div id="msg" aria-live="polite"></div>
+<table id="log"></table>
+<h2>Rules</h2>
+<ol>
+<li>Weakest club signs first, then up the order. Repeat each round.</li>
+<li>Each manager may sign only one player rated 84 or higher.</li>
+<li>No two managers can sign the same player.</li>
+<li>Nobody spends more than their budget.</li>
+<li>A season ends when all 28 fixtures are played. Admin then starts the next one and prize money is paid by league finish.</li>
+<li>New draw: new club budget plus prize money, and squads start empty. Skipped draw: keep your club, squad and unspent money, plus prize money.</li>
+<li>Fee is the player's SoFIFA value in pounds. Set SoFIFA to show £ before you look players up.</li>
+<li>Before signing starts, compare club ratings in game. If a budget looks unfair and most agree, change the budget in the Admin tab.</li>
+</ol>
+</section>
+<section id="table" hidden>
+<h2 id="shead">League table</h2>
+<p id="sstat"></p>
+<div class="scroll"><table id="tbl"></table></div>
+<p>Win 3, draw 1. Ties split by goal difference, then goals scored. £ is money left in millions.</p>
+<h2>Prize money</h2><table id="prz"></table>
+<div id="exp" hidden><h2>Save all data</h2>
+<p>Downloads a spreadsheet file. Upload it to Google Drive and open it with Google Sheets.</p>
+<div class="row"><button id="dl">Download for Google Sheets</button></div><div id="xmsg" aria-live="polite"></div></div>
+</section>
+<section id="fixtures" hidden>
+<h2>Fixtures</h2><p>Everyone plays everyone once. Tap Enter to add a score.</p><div id="fxl"></div>
+</section>
+<section id="results" hidden>
+<h2>Add a result</h2>
+<div class="g"><select id="rh" aria-label="Home player"></select><select id="ra" aria-label="Away player"></select><input id="hg" type="number" min="0" inputmode="numeric" placeholder="Home goals" aria-label="Home goals"><input id="ag" type="number" min="0" inputmode="numeric" placeholder="Away goals" aria-label="Away goals"></div>
+<div class="row"><button id="radd">Save result</button><button id="rundo">Undo last</button></div>
+<div id="rmsg" aria-live="polite"></div>
+<table id="rlog"></table>
+</section>
+
+<section id="history" hidden>
+<h2>Winners</h2><table id="hist"></table>
+</section>
+<section id="lock" hidden><form id="lf"><h2 id="lh">Admin password</h2><div class="row"><input id="pw" type="password" autocomplete="off" aria-label="Password"><button id="pwb">Unlock</button></div><div id="pmsg" aria-live="polite"></div></form></section>
+<section id="admin" hidden>
+<div class="row"><button id="chpw">Change password</button></div>
+<h2>Season</h2><p id="ainfo"></p>
+<div class="row"><button id="skip">Skip draw</button><button id="redo">Open draw again</button></div>
+<div class="row"><button id="next">Start next season</button></div><div id="smsg" aria-live="polite"></div>
+<h2>Managers and clubs</h2><table id="mgr"></table>
+<h2>Prize money £m</h2><table id="zed"></table>
+<h2>Fix results</h2><table id="fix"></table>
+<h2>Budgets by tier</h2>
+<p>A is strongest. Figures are £ millions. Tiers are my estimate from the order of the source list.</p>
+<table id="bud"></table>
+<h2>Clubs</h2>
+<p>Untick a club to remove it from the wheel. Type a budget to override its tier, or clear the box to go back. Clubs already drawn stay drawn.</p>
+<div class="row"><input id="q" placeholder="Search clubs" aria-label="Search clubs"></div>
+<div class="row"><button id="all">Put all clubs back</button></div>
+<table id="list"></table>
+</section>
+<p>Ratings: fifagamenews.com, FC 27 team star ratings (15 Sep 2026). Updates in the game or on SoFIFA may differ.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// Paste your Supabase Project URL and publishable (or anon) key between the quotes. Never use the secret or service_role key here.
+const DB_URL="https://ohmqdwglumvcjmguwojm.supabase.co";
+const DB_KEY="sb_publishable_urkT7s-fLf4UkdEYqBxd1A_PqDWDZpp";
+const LEAGUE="fc27-e8a6e5b852154e5b40a4c034cb37d88f";
+function supaDb(){const base=DB_URL.replace(/\/+$/,"")+"/rest/v1/leagues";
+const head=Object.assign({apikey:DB_KEY,"Content-Type":"application/json"},DB_KEY.startsWith("eyJ")?{Authorization:"Bearer "+DB_KEY}:{});
+let pending=0,writes=0;return{
+doc:p=>({set:async v=>{pending++;writes++;try{const r=await fetch(base+"?on_conflict=league,section",{method:"POST",headers:Object.assign({Prefer:"resolution=merge-duplicates,return=minimal"},head),body:JSON.stringify({league:LEAGUE,section:p.split("/")[1],data:JSON.stringify(v)})});if(!r.ok)throw new Error(r.status)}finally{pending--}}}),
+collection:()=>({onSnapshot(next,fail){let last=null;const load=async()=>{const w=writes;try{
+const r=await fetch(base+"?select=section,data&order=section&league=eq."+LEAGUE,{headers:head,cache:"no-store"});if(!r.ok)throw new Error(r.status);const text=await r.text();
+if(!pending&&w===writes&&text!==last){last=text;const rows=JSON.parse(text);next({metadata:{fromCache:false},empty:!rows.length,docs:rows.map(x=>({id:x.section,data:()=>JSON.parse(x.data)}))})}
+}catch(e){if(last===null)return fail(e)}setTimeout(load,4000)};load()}})}}
+const T=[
+["4★ A",4,50,"AS Monaco,Ajax,Al Ahli,Beşiktaş,Bologna,Osasuna,Alavés,Eintracht Frankfurt,Augsburg,Feyenoord,Fulham,Lyon,Paris FC,Lens,River Plate,Torino"],
+["4★ B",4,60,"Burnley,Chicago Fire,Getafe,Marseille,Braga,Sevilla,Valencia,Werder Bremen"],
+["4★ C",4,70,"Al Qadsiah,Borussia Mönchengladbach,Celtic,Inter Miami,Lech Poznań,Palermo,Sassuolo,Schalke 04,Southampton,Brest,Wolves"],
+["4★ D",4,80,"Fiorentina,AZ,Belgrano,Boca Juniors,Cagliari,Coventry City,Estudiantes,Girona,Genk,LAFC,Nice,Mallorca,Strasbourg,Almería,Vélez Sarsfield,Whitecaps"],
+["3.5★ A",3.5,90,"Köln,Al Ittihad,Angers,Young Boys,Başakşehir,Charlotte,Club Brugge,Cremonese,Elche,København,Lorient,Frosinone,Genoa,Hull City,Independiente,Ipswich,Levante,NEC Nijmegen,New York City,Racing Santander,Rosario Central,Las Palmas,Union Berlin,Çorum"],
+["3.5★ B",3.5,100,"Heidenheim,Auxerre,Saint-Étienne,Bristol City,Leganés,Derby County,Lugano,Midtjylland,Twente,Bodø/Glimt,Górnik Zabrze,Le Havre,Hellas Verona,Houston Dynamo,Independiente Rivadavia,LASK,Middlesbrough,Modena,Málaga,New England,Norwich,Orlando City,Parma,Philadelphia,Portland Timbers,Oviedo,RB Salzburg,Anderlecht,Racing Club,Rangers,Elversberg,Sampdoria,Sheffield United,Seattle Sounders,Toronto,Toulouse,Venezia,West Brom,Wrexham"],
+["3.5★ C",3.5,110,"Kaiserslautern,Monza,Aarhus,Al Shabab,Birmingham,Castellón,Diriyah,Dallas,Famalicão,Metz,Nantes,St. Gallen,St. Pauli,Gimnasia La Plata,Hannover 96,Huracán,Leicester,Millwall,Nashville,Pisa,Preston,Randers,Rosenborg,Beveren,San Lorenzo,Sint-Truiden,Standard Liège,Stoke,Swansea,Ulsan,Universitatea Craiova,Bochum,Wolfsburg,Viking,Watford,Widzew Łódź"],
+["3.5★ D",3.5,120,"Nürnberg,Albacete,Argentinos Juniors,Arminia Bielefeld,Arouca,Austin,Barracas Central,Burgos,Sabadell,Casa Pia,Charlton,Columbus Crew,DC United,Troyes,Estoril,Nordsjælland,Utrecht,Gil Vicente,Hamburg,Hammarby,Hertha Berlin,Kasımpaşa,Konyaspor,Lanús,Minnesota United,Neom,Platense,Portsmouth,QPR,Real Sporting,Union Saint-Gilloise,Valladolid,Raków,Real Salt Lake,Paderborn,Eibar,San Jose Earthquakes,Samsunspor,Santa Clara,Sarmiento,Reims,Talleres,Osnabrück,Vitória SC"]];
+const clubs=T.flatMap(([t,s,,n],i)=>n.split(",").map(c=>({c,s,i})));
+const KEY="fc27draw3";let st={p:Array.from({length:8},(_,i)=>"Player "+(i+1)),d:[],b:T.map(t=>t[2]),pool:"0"};
+try{let o=JSON.parse(localStorage.getItem(KEY));if(!o){o=JSON.parse(localStorage.getItem("fc27draw2"));if(o)delete o.b}Object.assign(st,o||{})}catch(e){}
+st.s=st.s||[];st.r=st.r||[];st.season=st.season||1;st.skip=!!st.skip;st.prize=st.prize||[];st.carry=st.carry||[];st.prev=st.prev||null;st.hist=st.hist||[];st.z=st.z||[50,40,30,25,20,15,10,5];
+const has=n=>!!st.d[n],drawn=()=>st.p.every((_,n)=>has(n)),done=()=>st.skip||drawn(),slot=()=>st.p.findIndex((_,n)=>!has(n)),holders=()=>st.p.map((_,n)=>n).filter(has);
+const complete=()=>new Set(st.r.map(m=>Math.min(m.h,m.a)+"-"+Math.max(m.h,m.a))).size>=28;
+const now=x=>(x.sn||1)===st.season;st.x=st.x||{};st.o=st.o||{};
+let db=null,live=false,canW=true,owner=true;const remote={},queue={};
+const SEC={names:["p"],setup:["b","x","o","h"],draw:["d"],signings:["s"],results:["r"],season:["season","skip","prize","carry","prev","z","hist"]};
+const pack=k=>JSON.stringify(Object.fromEntries(SEC[k].filter(f=>st[f]!==undefined).map(f=>[f,st[f]])));
+function push(){if(!db||!live||!canW)return;Object.keys(SEC).forEach(k=>{const j=pack(k);if(j===remote[k])return;remote[k]=j;
+queue[k]=(queue[k]||Promise.resolve()).then(()=>db.doc("league/"+k).set(JSON.parse(j))).catch(()=>{delete remote[k];note("Couldn't save to the shared league. Check your connection and try again.")})})}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}push()};
+const $=id=>document.getElementById(id),el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const row=(tb,cells,h)=>{const r=tb.insertRow();cells.forEach(v=>{const c=el(h?"th":"td");c.append(v);r.append(c)})};
+const bud=k=>st.o[k.c]??st.b[k.i];const money=k=>"£"+bud(k)+"m";
+const left=()=>clubs.filter(k=>(st.pool==="0"||k.s==st.pool)&&!st.x[k.c]&&!st.d.some(d=>d&&d.c===k.c));
+let busy=false,angle=0,wheel=[];
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+function paint(){const x=$("c").getContext("2d"),n=wheel.length;x.clearRect(0,0,720,720);if(!n)return;const a=2*Math.PI/n;
+wheel.forEach((k,i)=>{x.save();x.translate(360,360);x.rotate(angle+i*a);x.beginPath();x.moveTo(0,0);x.arc(0,0,355,0,a);x.fillStyle=["#1f9d55","#3b2f8f","#c2410c"][i===n-1&&n%3===1?1:i%3];x.fill();x.rotate(a/2);x.fillStyle="#fff";x.font="30px VT323,monospace";x.textAlign="right";x.textBaseline="middle";x.fillText(k.c,338,0,250);x.restore()})}
+function fill(){wheel=shuf(left()).slice(0,16);paint();if(!busy)$("spin").disabled=!canW||drawn()||!wheel.length}
+function navs(){$("t-draw").hidden=done()&&$("draw").hidden}
+const base=n=>st.carry[n]??bud(st.d[n]);const funds=n=>Math.round((base(n)+(st.prize[n]||0))*10)/10;
+function draw(){const r=$("res");r.textContent="";row(r,["Player","Club","Budget"],1);st.p.forEach((p,n)=>{const d=st.d[n];row(r,[p,d?d.c+" ("+T[d.i][0]+")":"—",d?"£"+funds(n)+"m":"—"])});
+const full=drawn();$("spin").disabled=!canW||busy||full||!left().length;$("spin").textContent=full?"All 8 drawn":"Spin for "+st.p[slot()];$("pool").disabled=busy;$("reset").disabled=busy||!canW;squad();league();list();navs()}
+const spent=n=>st.s.filter(x=>x.m===n&&now(x)).reduce((a,x)=>a+x.f,0);
+const left$=n=>Math.round((funds(n)-spent(n))*10)/10;
+function squad(){const o=$("ord"),l=$("log"),m=$("sm"),cur=m.value;o.textContent="";l.textContent="";m.textContent="";
+row(o,["Order","Manager","Left"],1);
+holders().sort((a,b)=>bud(st.d[b])-bud(st.d[a])).forEach((n,k)=>{row(o,[k+1,st.p[n]+" ("+st.d[n].c+")","£"+left$(n)+"m"]);const op=el("option",st.p[n]);op.value=n;m.append(op)});
+if(cur&&has(cur))m.value=cur;
+if(!holders().length)row(o,["—","No clubs yet","—"]);
+row(l,["Manager","Signing","Fee"],1);st.s.forEach(x=>row(l,[st.p[x.m],x.n+" ("+x.r+")"+(now(x)?"":" S"+(x.sn||1)),"£"+x.f+"m"]))}
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+$("add").onclick=()=>{const say=t=>$("msg").textContent=t,m=+$("sm").value,n=$("sn").value.trim(),r=+$("sr").value,f=+$("sf").value;
+if(!$("sm").value||!has(m))return say("No clubs yet. Do the draw first.");
+if(!n||!r||$("sf").value===""||f<0)return say("Add a name, rating and fee.");
+if(st.s.some(x=>norm(x.n)===norm(n)))return say(n+" has already been signed.");
+if(r>=84&&st.s.some(x=>x.m===m&&now(x)&&x.r>=84))return say(st.p[m]+" already has an 84+ player.");
+if(f>left$(m))return say(st.p[m]+" only has £"+left$(m)+"m left.");
+st.s.push({m,n,r,f,sn:st.season});save();say("Added "+n+".");$("sn").value=$("sr").value=$("sf").value="";squad();league()};
+$("undo").onclick=()=>{const x=st.s.length&&now(st.s[st.s.length-1])?st.s.pop():null;save();$("msg").textContent=x?"Removed "+x.n+".":"Nothing to undo.";squad();league()};
+function standings(){const T2=st.p.map((p,n)=>({n,P:0,W:0,D:0,L:0,F:0,A:0,pts:0}));
+st.r.forEach(m=>[[m.h,m.x,m.y],[m.a,m.y,m.x]].forEach(([n,f,a])=>{const k=T2[n];k.P++;k.F+=f;k.A+=a;if(f>a){k.W++;k.pts+=3}else if(f<a)k.L++;else{k.D++;k.pts++}}));
+return T2.sort((a,b)=>b.pts-a.pts||(b.F-b.A)-(a.F-a.A)||b.F-a.F||a.n-b.n)}
+function league(){const t=$("tbl"),l=$("rlog");t.textContent="";l.textContent="";const T2=standings();
+row(t,["Player","P","W","D","L","GD","Pts","£"],1);
+T2.forEach((k,i)=>row(t,[(i+1)+". "+st.p[k.n],k.P,k.W,k.D,k.L,k.F-k.A,k.pts,has(k.n)?left$(k.n):"—"]));season(T2);
+["rh","ra"].forEach((id,j)=>{const s=$(id),cur=s.value;s.textContent="";st.p.forEach((p,n)=>{const o=el("option",p);o.value=n;s.append(o)});s.value=cur===""?j:cur});
+row(l,["Match","Score"],1);st.r.slice().reverse().forEach(m=>row(l,[st.p[m.h]+" v "+st.p[m.a],m.x+"-"+m.y]));fixes();fixtures();mgr();history$();navs()}
+$("radd").onclick=()=>{const say=t=>$("rmsg").textContent=t,a=+$("rh").value,b=+$("ra").value,x=$("hg").value,y=$("ag").value;
+if(a===b)return say("Pick two different players.");
+if(st.r.some(m=>(m.h===a&&m.a===b)||(m.h===b&&m.a===a)))return say("They've already played this season. Fix the score in Admin.");
+if(![x,y].every(v=>v!==""&&Number.isInteger(+v)&&+v>=0))return say("Enter both scores.");
+st.r.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),h:a,a:b,x:+x,y:+y});save();say("Saved.");$("hg").value=$("ag").value="";league()};
+$("rundo").onclick=()=>{const m=st.r.pop();save();$("rmsg").textContent=m?"Last result removed.":"Nothing to undo.";league()};
+const typing=t=>{const a=document.activeElement;return !!a&&a.type==="number"&&t.contains(a)};
+function list(){const t=$("list"),q=norm($("q").value);if(typing(t))return;t.textContent="";row(t,["In","Club","Tier","£m"],1);
+clubs.filter(k=>norm(k.c).includes(q)).forEach(k=>{const c=el("input");c.type="checkbox";c.checked=!st.x[k.c];c.setAttribute("aria-label",k.c+" in wheel");
+c.onchange=()=>{if(c.checked)delete st.x[k.c];else st.x[k.c]=1;save();fill()};
+const i=el("input");i.type="number";i.min=0;i.value=bud(k);i.setAttribute("aria-label",k.c+" budget");i.onchange=()=>{if(i.value==="")delete st.o[k.c];else st.o[k.c]=Math.max(0,+i.value);save();draw()};
+row(t,[c,k.c,T[k.i][0],i])})}
+function fixes(){const t=$("fix");if(typing(t))return;t.textContent="";row(t,["Match","Score",""],1);
+if(!st.r.length)row(t,["No results yet","",""]);
+st.r.slice().reverse().forEach(m=>{const box=el("span"),num=(key,who)=>{const i=el("input");i.type="number";i.min=0;i.value=m[key];i.setAttribute("aria-label",who+" goals");
+i.onchange=()=>{const v=+i.value,cur=st.r.find(x=>x.id===m.id);if(cur&&i.value!==""&&Number.isInteger(v)&&v>=0){cur[key]=v;save()}league()};return i};
+box.append(num("x",st.p[m.h]),num("y",st.p[m.a]));const del=el("button","X");del.setAttribute("aria-label","Delete result");
+del.onclick=()=>{if(del.textContent==="X"){del.textContent="Sure?";return}st.r=st.r.filter(x=>x.id!==m.id);save();league()};
+row(t,[st.p[m.h]+" v "+st.p[m.a],box,del])})}
+function season(T2){const end=complete(),played=st.r.length;$("shead").textContent="Season "+st.season;
+$("sstat").textContent=end?"Season over. "+st.p[T2[0].n]+" wins! Prize money is paid when Admin starts the next season.":played+" of 28 matches played.";
+const z=$("prz");z.textContent="";row(z,["Finish","Prize"],1);st.z.forEach((v,i)=>row(z,[end?(i+1)+". "+st.p[T2[i].n]:"Place "+(i+1),"£"+v+"m"]));
+$("ainfo").textContent="Season "+st.season+". "+(done()?"Draw closed.":"Draw open.")+" "+played+" of 28 matches played.";
+$("skip").disabled=!canW||done();$("redo").disabled=!canW||played>0;$("next").disabled=!canW||!end;
+const y=$("zed");if(!typing(y)){y.textContent="";row(y,["Finish","£m"],1);st.z.forEach((v,i)=>{const x=el("input");x.type="number";x.min=0;x.value=v;x.setAttribute("aria-label","Prize for place "+(i+1));x.onchange=()=>{st.z[i]=Math.max(0,+x.value);save();league()};row(y,[i+1,x])})}}
+function history$(){const t=$("hist");t.textContent="";row(t,["Season","Winner","Pts"],1);
+if(!st.hist.length)row(t,["—","No champions yet","—"]);
+st.hist.slice().reverse().forEach(x=>row(t,[x.s,x.w+(x.c?" ("+x.c+")":""),x.pts]))}
+function mgr(){const t=$("mgr");if(t.contains(document.activeElement)&&document.activeElement.tagName!=="BUTTON")return;t.textContent="";row(t,["Name","Club"],1);
+st.p.forEach((p,n)=>{const i=el("input");i.value=p;i.setAttribute("aria-label","Manager "+(n+1)+" name");i.onchange=()=>{st.p[n]=i.value.slice(0,20);i.blur();save();redraw()};
+const s=el("select");s.setAttribute("aria-label",p+" club");const none=el("option","No club");none.value="";s.append(none);clubs.forEach(k=>{const o=el("option",k.c);o.value=k.c;s.append(o)});s.value=has(n)?st.d[n].c:"";
+s.onchange=()=>{const k=clubs.find(c=>c.c===s.value);s.blur();if(k&&st.d.some((d,j)=>d&&j!==n&&d.c===k.c))$("smsg").textContent=k.c+" is already taken.";else{for(let j=0;j<n;j++)if(!st.d[j])st.d[j]=null;st.d[n]=k?{c:k.c,i:k.i}:null;st.carry[n]=null;save()}redraw()};
+row(t,[i,s])})}
+const twice=(b,label,fn)=>{b.onclick=()=>{if(b.dataset.s){delete b.dataset.s;b.textContent=label;fn()}else{b.dataset.s=1;b.textContent="Tap to confirm"}}};
+twice($("skip"),"Skip draw",()=>{if(st.prev){st.d=st.prev.d;st.carry=st.prev.left;st.s=st.prev.s}st.skip=true;save();$("smsg").textContent=st.prev?"Draw skipped. Everyone keeps their club, squad and money.":"Draw skipped. Give each manager a club below.";redraw()});
+twice($("redo"),"Open draw again",()=>{st.skip=false;st.d=[];st.carry=[];st.s=st.s.filter(x=>!now(x));save();$("smsg").textContent="Draw is open.";redraw()});
+twice($("next"),"Start next season",()=>{if(!complete())return;const T2=standings(),w=T2[0];
+st.hist.push({s:st.season,w:st.p[w.n],c:has(w.n)?st.d[w.n].c:"",pts:w.pts});
+st.prev={d:st.p.map((_,n)=>st.d[n]||null),left:st.p.map((_,n)=>has(n)?left$(n):null),s:st.s};
+st.prize=[];T2.forEach((k,i)=>st.prize[k.n]=st.z[i]);st.season++;st.d=[];st.carry=[];st.s=[];st.r=[];st.skip=false;save();$("smsg").textContent="Season "+st.season+" started. Prize money added. Spin on the Draw tab, or skip the draw.";redraw()});
+const VIEWS=["draw","sign","table","fixtures","results","history"];
+function tab(n){[...VIEWS,"lock","admin"].forEach(s=>$(s).hidden=s!==n);[...VIEWS,"admin"].forEach(s=>$("t-"+s).setAttribute("aria-pressed",s===n||(s==="admin"&&n==="lock")));navs();if(n==="draw"&&!busy)fill()}
+function fixtures(){const box=$("fxl");box.textContent="";let r=[0,1,2,3,4,5,6,7];
+for(let w=1;w<8;w++){box.append(el("h2","Round "+w));const t=el("table");
+for(let k=0;k<4;k++){const a=r[k],b=r[7-k],m=st.r.find(x=>(x.h===a&&x.a===b)||(x.h===b&&x.a===a));let c;
+if(m)c=m.h===a?m.x+"-"+m.y:m.y+"-"+m.x;else{c=el("button","Enter");c.disabled=!canW;c.onclick=()=>{$("rh").value=a;$("ra").value=b;$("hg").value=$("ag").value="";$("rmsg").textContent="";tab("results")}}
+row(t,[st.p[a]+" v "+st.p[b],c])}
+box.append(t);r=[r[0],r[7],...r.slice(1,7)]}}
+const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fc27:"+v)))).map(x=>x.toString(16).padStart(2,"0")).join("");
+function lock(){$("pw").value=$("pmsg").textContent="";$("lh").textContent=st.h?"Admin password":"Choose an admin password";$("pwb").textContent=st.h?"Unlock":"Set password";if(!st.h&&!owner)$("pmsg").textContent="";$("chpw").hidden=!owner;tab("lock")}
+VIEWS.forEach(v=>$("t-"+v).onclick=()=>tab(v));$("t-admin").onclick=()=>{if(!busy)lock()};
+$("lf").onsubmit=async e=>{e.preventDefault();const v=$("pw").value;
+if(!st.h){if(!owner)return;if(v.length<4)return void($("pmsg").textContent="Use at least 4 characters.");st.h=await hash(v);save()}else if(await hash(v)!==st.h)return void($("pmsg").textContent="Wrong password.");
+$("pw").value="";tab("admin")};
+$("chpw").onclick=()=>{delete st.h;save();lock()};
+$("all").onclick=()=>{st.x={};save();list()};
+st.p.forEach((p,n)=>{const i=el("input");i.id="p"+n;i.value=p;i.setAttribute("aria-label","Player "+(n+1)+" name");i.onchange=()=>{st.p[n]=i.value.slice(0,20);save();draw()};$("players").append(i)});
+row($("bud"),["Tier","Clubs","Budget £m"],1);T.forEach((t,n)=>{const i=el("input");i.id="b"+n;i.type="number";i.min=0;i.value=st.b[n];i.onchange=()=>{st.b[n]=Math.max(0,+i.value);save();draw()};row($("bud"),[t[0],t[3].split(",").length,i])});
+$("pool").value=st.pool;$("pool").onchange=e=>{st.pool=e.target.value;save();$("out").textContent="";fill()};$("q").oninput=list;
+$("spin").onclick=()=>{fill();if(!wheel.length)return;busy=true;draw();$("out").textContent="Spinning…";
+const n=wheel.length,a=2*Math.PI/n,w=Math.floor(Math.random()*n),start=angle%(2*Math.PI),end=12*Math.PI-Math.PI/2-(w+.5)*a,dur=matchMedia("(prefers-reduced-motion:reduce)").matches?0:4000,t0=performance.now();
+(function step(t){const k=dur?Math.min(1,Math.max(0,(t-t0)/dur)):1;angle=start+(end-start)*(1-Math.pow(1-k,3));paint();if(k<1)return requestAnimationFrame(step);
+const c=wheel[w];const who=slot();for(let j=0;j<who;j++)if(!st.d[j])st.d[j]=null;st.d[who]={c:c.c,i:c.i};busy=false;save();$("out").textContent=st.p[who]+" gets "+c.c+" with £"+funds(who)+"m"+(drawn()?". Draw complete!":"");draw()})(t0)};
+$("reset").onclick=e=>{const b=e.target;if(b.dataset.s){st.d=[];st.s=st.s.filter(x=>!now(x));save();$("out").textContent="";fill();draw();delete b.dataset.s;b.textContent="Reset draw"}else{b.dataset.s=1;b.textContent="Tap again: clears the draw"}};
+$("copy").onclick=()=>{const s=holders().map(n=>st.p[n]+": "+st.d[n].c+" £"+funds(n)+"m").join("\n");const f=()=>{$("out").textContent=s};navigator.clipboard.writeText(s).then(()=>{$("copy").textContent="Copied"},f)};
+fill();draw();document.fonts&&document.fonts.load("30px VT323").then(paint,()=>{});
+function sheets(){
+const table=st.p.map((p,n)=>{let P=0,W=0,D=0,L=0,F=0,A=0;st.r.forEach(m=>{if(m.h!==n&&m.a!==n)return;const f=m.h===n?m.x:m.y,a=m.h===n?m.y:m.x;P++;F+=f;A+=a;f>a?W++:f<a?L++:D++});return[p,P,W,D,L,F,A,F-A,W*3+D,has(n)?left$(n):""]}).sort((a,b)=>b[8]-a[8]||b[7]-a[7]||b[5]-a[5]);
+return[["League",["Player","P","W","D","L","GF","GA","GD","Pts","Money left £m"],table],
+["Draw",["Player","Club","Tier","Budget £m","Prize £m"],holders().map(n=>[st.p[n],st.d[n].c,T[st.d[n].i][0],funds(n),st.prize[n]||0])],
+["History",["Season","Winner","Club","Pts"],st.hist.map(x=>[x.s,x.w,x.c,x.pts])],
+["Results",["Home","Home goals","Away goals","Away"],st.r.map(m=>[st.p[m.h],m.x,m.y,st.p[m.a]])],
+["Signings",["Manager","Signing","Rating","Fee £m","Season"],st.s.map(x=>[st.p[x.m],x.n,x.r,x.f,x.sn||1])],
+["Clubs",["Club","Tier","Budget £m","In wheel"],clubs.map(k=>[k.c,T[k.i][0],bud(k),st.x[k.c]?"No":"Yes"])]]}
+if(window.XLSX){$("exp").hidden=false;$("dl").onclick=()=>{const wb=XLSX.utils.book_new();sheets().forEach(([n,head,rows])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),n));XLSX.writeFile(wb,"FC27 league.xlsx");$("xmsg").textContent="Saved."}}
+function note(t){$("sync").textContent=t}
+const blank=()=>({p:Array.from({length:8},(_,i)=>"Player "+(i+1)),d:[],b:T.map(t=>t[2]),s:[],r:[],x:{},o:{},h:undefined,season:1,skip:false,prize:[],carry:[],prev:null,hist:[],z:[50,40,30,25,20,15,10,5]});
+function redraw(){st.p.forEach((p,n)=>{const i=$("p"+n);if(document.activeElement!==i)i.value=p});T.forEach((t,n)=>{const i=$("b"+n);if(document.activeElement!==i)i.value=st.b[n]});draw();if(!busy)fill()}
+function gate(){["spin","reset","add","undo","radd","rundo"].forEach(id=>$(id).disabled=!canW);st.p.forEach((p,n)=>$("p"+n).disabled=!canW);$("t-admin").hidden=!canW;draw()}
+(async()=>{if(st.pw){st.h=await hash(st.pw);delete st.pw}
+if(!DB_URL||!DB_KEY)return note("Saved on this device only. Database not connected yet.");
+note("Connecting to the shared league…");canW=false;gate();
+db=supaDb();owner=true;const may=true;
+const slow=setTimeout(()=>note("Can't reach the shared league yet."),10000);
+db.collection("league").onSnapshot(snap=>{if(!live&&snap.metadata.fromCache)return;clearTimeout(slow);
+const first=!live;live=true;canW=may!==false;
+if(first&&snap.empty&&owner){note("Live league. Everyone sees the same scores.");gate();save();return}
+const next=blank();snap.docs.forEach(d=>{const k=d.id,v=JSON.parse(JSON.stringify(d.data()));if(!SEC[k])return;remote[k]=JSON.stringify(v);SEC[k].forEach(f=>{if(v[f]!==undefined)next[f]=v[f]})});
+Object.assign(st,next);note(canW?"Live league. Everyone sees the same scores.":"View only. Scores update live.");
+if(first)gate();redraw();if(first&&done()&&!$("draw").hidden)tab("table")},()=>{canW=false;gate();note("Can't reach the database. Check the URL, key and table setup, then reload.")})})();
+</script>
+</body></html>
