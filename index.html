@@ -119,6 +119,7 @@ nav button{padding-left:2px;padding-right:2px;font-size:.95em}#mgr,#pins{width:1
 <li>Each squad can hold up to 3 players rated 84 or higher, including base squad players. With more than 3, choose the extras to sell to free agency before signing anyone.</li>
 <li>You can sell any player who is in contract. A sale pays a third of their SoFIFA value, rounded up to the nearest £0.1m, and puts them in free agency.</li>
 <li>No two managers can sign the same player.</li>
+<li>Values and prices are always rounded up to the nearest £0.1m.</li>
 <li>Enter the player's SoFIFA value in pounds and the price is worked out for you. Set SoFIFA to show £ before you look players up.</li>
 </ul>
 <h2>Contracts</h2>
@@ -225,7 +226,7 @@ function draw(){const r=$("res");r.textContent="";row(r,["Player","Club","Budget
 const full=drawn();$("spin").disabled=!canW||busy||full||!left().length;$("spin").textContent=full?"All 8 drawn":"Spin for "+st.p[slot()];$("pool").disabled=busy;$("reset").disabled=busy||!canW||!admin;st.p.forEach((p,n)=>$("p"+n).disabled=!may(n));auth();squad();league();list();navs()}
 const spent=n=>st.s.filter(x=>x.m===n).reduce((a,x)=>a+(now(x)?x.f:0)+(x.rn||[]).filter(r=>r.sn===st.season).reduce((s,r)=>s+r.f,0)-(x.rs===st.season&&x.sold||0),0)+st.bids.reduce((a,b)=>b.st==="done"&&b.sn===st.season?a+(b.from===n?b.cash:b.to===n?-b.cash:0):a,0);
 const signs=n=>st.s.filter(x=>x.m===n&&now(x)&&!x.ex).length,sales=n=>st.s.filter(x=>x.m===n&&x.vol&&x.rs===st.season).length;
-const third=v=>Math.ceil(v/3*10-1e-6)/10;
+const up=v=>Math.ceil(v*10-1e-6)/10||0,third=v=>up(v/3);
 const start=x=>x.rn&&x.rn.length?x.rn[x.rn.length-1].sn:(x.cs||x.sn||1),due=x=>!x.rel&&st.season>=start(x)+3,r1=v=>Math.round(v*10)/10;
 const left$=n=>Math.round((funds(n)-spent(n))*10)/10;
 const freeAgents=()=>{const m=new Map();st.s.forEach(x=>m.set(norm(x.n),x));return[...m.values()].filter(x=>x.rel)};
@@ -234,9 +235,9 @@ const info=x=>x.n+" ("+x.r+(x.p?" "+x.p:"")+(x.v?", £"+x.v+"m":"")+")";
 const stars=n=>st.s.filter(x=>x.m===n&&!x.rel&&x.r>=84),picked=new Set();
 function excess(){const box=$("over");box.textContent="";st.p.forEach((p,n)=>{const list=stars(n),extra=list.length-3;if(extra<1||!may(n))return;
 box.append(el("h2",p+": sell "+extra+" (84+)"));const sell=el("button","Sell to free agency"),keys=list.map(x=>n+"|"+norm(x.n));
-const vals=[],ready=()=>{const on=list.map((x,i)=>i).filter(i=>picked.has(keys[i])),ok=on.every(i=>+vals[i].value>0),sum=ok?r1(on.reduce((s,i)=>s+third(+vals[i].value),0)):0;sell.disabled=!may(n)||on.length!==extra||!ok;sell.textContent="Sell to free agency"+(sum?" for £"+sum+"m":"")};
+const vals=[],ready=()=>{const on=list.map((x,i)=>i).filter(i=>picked.has(keys[i])),ok=on.every(i=>+vals[i].value>0),sum=ok?r1(on.reduce((s,i)=>s+third(up(+vals[i].value)),0)):0;sell.disabled=!may(n)||on.length!==extra||!ok;sell.textContent="Sell to free agency"+(sum?" for £"+sum+"m":"")};
 list.forEach((x,i)=>{const lab=el("label"),c=el("input");c.type="checkbox";c.checked=picked.has(keys[i]);c.disabled=!may(n);c.onchange=()=>{c.checked?picked.add(keys[i]):picked.delete(keys[i]);ready()};lab.append(c," "+info(x));const v=el("input");v.type="number";v.min=0;v.step=.1;v.value=x.v||"";v.placeholder="SoFIFA £m";v.setAttribute("aria-label","SoFIFA value of "+x.n);v.style.width="8em";v.oninput=ready;vals[i]=v;const d=el("div");d.append(lab,v);box.append(d)});
-sell.onclick=()=>{const out=list.map((x,i)=>[x,+vals[i].value,keys[i]]).filter(o=>picked.has(o[2]));if(out.length!==extra||out.some(o=>!(o[1]>0)))return;const t=Date.now();out.forEach(([x,v],i)=>{x.v=v;x.sold=third(v);x.rel=st.season;x.rs=st.season;x.rt=t+i});keys.forEach(k=>picked.delete(k));save();$("msg").textContent="Sold to free agency: "+out.map(([x])=>x.n+" (£"+x.sold+"m)").join(", ")+".";squad();league()};
+sell.onclick=()=>{const out=list.map((x,i)=>[x,up(+vals[i].value),keys[i]]).filter(o=>picked.has(o[2]));if(out.length!==extra||out.some(o=>!(o[1]>0)))return;const t=Date.now();out.forEach(([x,v],i)=>{x.v=v;x.sold=third(v);x.rel=st.season;x.rs=st.season;x.rt=t+i});keys.forEach(k=>picked.delete(k));save();$("msg").textContent="Sold to free agency: "+out.map(([x])=>x.n+" (£"+x.sold+"m)").join(", ")+".";squad();league()};
 ready();const d=el("div");d.className="row";d.append(sell);box.append(d)})}
 function contracts(){excess();const l=$("log"),fr=$("free");
 fr.textContent="";row(fr,["Player","Rating","Price"],1);const fa=freeAgents();if(!fa.length)row(fr,["None yet","",""]);
@@ -248,14 +249,14 @@ if(due(x))until="Due";
 if(!may(x.m)){}
 else if(due(x)){const v=el("input");v.type="number";v.min=0;v.step=.1;v.placeholder="Value £m";v.setAttribute("aria-label","SoFIFA value for "+x.n);
 const renew=el("button","Renew"),rel=el("button","Release"),say=t=>$("msg").textContent=t;renew.disabled=rel.disabled=!may(x.m);
-renew.onclick=()=>{const val=+v.value;if(!has(x.m))return say("Do the draw first.");if(!(val>0))return say("Enter "+x.n+"'s current SoFIFA value.");const cost=r1(val/3);
+renew.onclick=()=>{const val=up(+v.value);if(!has(x.m))return say("Do the draw first.");if(!(val>0))return say("Enter "+x.n+"'s current SoFIFA value.");const cost=up(val/3);
 if(cost>left$(x.m))return say(st.p[x.m]+" only has £"+left$(x.m)+"m left.");
 if(renew.textContent==="Renew"){renew.textContent="Pay £"+cost+"m?";return}(x.rn=x.rn||[]).push({sn:st.season,f:cost,t:Date.now()});save();say("Renewed "+x.n+".");renew.blur();v.blur();squad();league()};
 rel.onclick=()=>{if(rel.textContent==="Release"){rel.textContent="Sure?";return}x.rel=start(x)+3;x.rs=st.season;x.rt=Date.now();save();say("Released "+x.n+".");rel.blur();squad();league()};
 name.append(v,renew,rel)}
 else{const sell=el("button","Sell"),say=t=>$("msg").textContent=t;sell.disabled=!may(x.m);let v;
-sell.onclick=()=>{if(!v){v=el("input");v.type="number";v.min=0;v.step=.1;v.value=x.v||"";v.placeholder="SoFIFA £m";v.setAttribute("aria-label","SoFIFA value of "+x.n);v.style.width="8em";const label=()=>sell.textContent=+v.value>0?"Sell for £"+third(+v.value)+"m?":"Enter value";v.oninput=label;name.insertBefore(v,sell);label();v.focus();return}
-const val=+v.value;if(!st.win)return say("The transfer window is closed.");if(sales(x.m)>=3)return say(st.p[x.m]+" has used all 3 sales this season.");if(!(val>0))return say("Enter "+x.n+"'s current SoFIFA value.");delete x.list;x.vol=1;x.v=val;x.sold=third(val);x.rel=x.rs=st.season;x.rt=Date.now();save();say("Sold "+x.n+" for £"+x.sold+"m.");v.blur();sell.blur();squad();league()};
+sell.onclick=()=>{if(!v){v=el("input");v.type="number";v.min=0;v.step=.1;v.value=x.v||"";v.placeholder="SoFIFA £m";v.setAttribute("aria-label","SoFIFA value of "+x.n);v.style.width="8em";const label=()=>sell.textContent=+v.value>0?"Sell for £"+third(up(+v.value))+"m?":"Enter value";v.oninput=label;name.insertBefore(v,sell);label();v.focus();return}
+const val=up(+v.value);if(!st.win)return say("The transfer window is closed.");if(sales(x.m)>=3)return say(st.p[x.m]+" has used all 3 sales this season.");if(!(val>0))return say("Enter "+x.n+"'s current SoFIFA value.");delete x.list;x.vol=1;x.v=val;x.sold=third(val);x.rel=x.rs=st.season;x.rt=Date.now();save();say("Sold "+x.n+" for £"+x.sold+"m.");v.blur();sell.blur();squad();league()};
 if(sales(x.m)>=3){sell.disabled=true;sell.textContent="3 sales used"}if(!st.win){sell.disabled=true;sell.textContent="Window closed"}
 const li=el("button",x.list?"Unlist":"Transfer list");li.disabled=!may(x.m);li.onclick=()=>{if(x.list)delete x.list;else x.list=1;save();say(x.n+(x.list?" is transfer listed.":" is off the transfer list."));li.blur();squad()};
 name.append(sell,li)}
@@ -320,7 +321,7 @@ st.win=false;const won=award();save();say("Transfer window closed. "+won+" aucti
 const openBids=()=>st.abids.filter(b=>b.sn===st.season&&!st.done[b.id]);
 const owned=name=>st.s.some(x=>!x.rel&&norm(x.n)===norm(name));
 function lots(){const m=new Map();openBids().slice().sort((a,b)=>a.t-b.t).forEach(b=>{const k=norm(b.name);if(!m.has(k))m.set(k,[]);m.get(k).push(b)});m.forEach(l=>l.sort((a,b)=>b.amt-a.amt||a.t-b.t));return m}
-const minFor=(name,v)=>r1(v*rate(name));
+const minFor=(name,v)=>up(v*rate(name));
 // why manager n can't take a player at this price; held = other auctions they are currently winning
 function cant(n,r,amt,held){const who=st.p[n];if(!has(n))return who+" needs a club first.";
 if(st.s.some(x=>x.m===n&&due(x)))return who+" must renew or release expired contracts first.";
@@ -332,7 +333,7 @@ function award(){let won=0;const all=[...lots().values()].sort((a,b)=>b[0].amt-a
 all.forEach(l=>{if(!owned(l[0].name)){const w=l.find(b=>!cant(b.from,b.r,b.amt,[]));if(w){st.s.push({m:w.from,n:w.name,r:w.r,p:w.p,v:w.v,f:w.amt,sn:st.season,t:Date.now(),au:1});won++}}l.forEach(b=>st.done[b.id]=1)});return won}
 const lot=()=>lots().get($("as").value);
 function fields(){const l=lot(),first=l&&l.slice().sort((a,b)=>a.t-b.t)[0];["an","ar","ap","av"].forEach(id=>$(id).hidden=!!l);
-const name=l?first.name:$("an").value.trim(),v=l?first.v:+$("av").value;
+const name=l?first.name:$("an").value.trim(),v=up(l?first.v:+$("av").value);
 const min=l?r1(l[0].amt+.1):v>0?minFor(name,v):0;$("amin").textContent=min?"Lowest bid allowed: £"+min+"m"+(l?" (top bid is £"+l[0].amt+"m)":" ("+rate(name)*100+"% of value)"):"";return{l,first,name,v,min}}
 function auction(){const all=lots();options($("as"),[...all].map(([k,l])=>[k,l[0].name+" ("+l[0].r+") top £"+l[0].amt+"m"]),"A new player");fields();
 $("abid").disabled=$("bm").value===""||!st.win;
@@ -354,7 +355,7 @@ const b={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),from,n
 st.abids.push(b);try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
 if(db){try{await db.doc("league/bid:"+b.id).set(b)}catch(e){st.abids=st.abids.filter(a=>a!==b);return say("Couldn't save the bid. Try again.")}}
 ["an","ar","ap","av","aa"].forEach(id=>$(id).value="");$("as").value="";say("Bid of £"+amt+"m on "+b.name+" placed.");document.activeElement.blur();redraw()};
-function squad(){const o=$("ord"),l=$("log"),m=$("sm"),cur=m.value;o.textContent="";l.textContent="";m.textContent="";
+function squad(){st.s.forEach(x=>{if(x.v)x.v=up(x.v)});const o=$("ord"),l=$("log"),m=$("sm"),cur=m.value;o.textContent="";l.textContent="";m.textContent="";
 row(o,["Order","Manager","Left"],1);
 holders().sort((a,b)=>bud(st.d[b])-bud(st.d[a])).forEach((n,k)=>{row(o,[k+1,st.p[n]+" ("+st.d[n].c+") · signed "+signs(n)+"/4 · sold "+sales(n)+"/3","£"+left$(n)+"m"]);if(may(n)){const op=el("option",st.p[n]);op.value=n;m.append(op)}});
 if(cur&&[...m.options].some(o=>o.value===cur))m.value=cur;
@@ -366,9 +367,9 @@ contracts();news();auction();
 const off=$("bm").value==="";$("aform").hidden=$("bform").hidden=off||!st.win;$("bm").parentNode.hidden=off||$("bm").options.length<2;
 $("tnote").textContent=!any()?"Sign in to place bids.":off?"You need a club before bidding.":""}
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
-const price=()=>{const own=$("own").checked,v=+$("sf").value,k=rate($("sn").value);$("sf").hidden=own;$("add").textContent=own?"Add to squad":"Add signing";$("price").textContent=!own&&v>0?"Price: £"+r1(v*k)+"m ("+k*100+"% of value)":""};
+const price=()=>{const own=$("own").checked,v=+$("sf").value,k=rate($("sn").value);$("sf").hidden=own;$("add").textContent=own?"Add to squad":"Add signing";$("price").textContent=!own&&v>0?"Price: £"+up(up(v)*k)+"m ("+k*100+"% of value)":""};
 $("sn").oninput=$("sf").oninput=$("own").onchange=price;
-$("add").onclick=()=>{const say=t=>$("msg").textContent=t,m=+$("sm").value,n=$("sn").value.trim(),r=+$("sr").value,v=+$("sf").value,own=$("own").checked;
+$("add").onclick=()=>{const say=t=>$("msg").textContent=t,m=+$("sm").value,n=$("sn").value.trim(),r=+$("sr").value,v=up(+$("sf").value),own=$("own").checked;
 if(!$("sm").value||!may(m))return say("Sign in with your PIN first.");
 if(!$("sm").value||!has(m))return say("No clubs yet. Do the draw first.");
 if(!own&&st.s.some(x=>x.m===m&&due(x)))return say(st.p[m]+" must renew or release expired contracts first.");
@@ -380,7 +381,7 @@ if(!n||!r||(!own&&!(v>0)))return say(own?"Add a name and rating.":"Add a name, r
 if(own&&freeAgents().some(x=>norm(x.n)===norm(n)))return say(n+" is a free agent, so must be signed at the listed price.");
 if(st.s.some(x=>!x.rel&&norm(x.n)===norm(n)))return say(n+" has already been signed.");
 if(!own&&r>=84&&stars(m).length>=3)return say(st.p[m]+" already has 3 players rated 84+.");
-const f=own?0:r1(v*rate(n));if(f>left$(m))return say(st.p[m]+" only has £"+left$(m)+"m left.");
+const f=own?0:up(v*rate(n));if(f>left$(m))return say(st.p[m]+" only has £"+left$(m)+"m left.");
 st.s.push({m,n,r,f,sn:st.season,t:Date.now(),p:$("spos").value.trim().toUpperCase(),...(!own&&{v}),...(own&&{ex:1})});save();say(own?"Added "+n+" to the squad.":"Added "+n+" for £"+f+"m.");$("sn").value=$("sr").value=$("sf").value=$("spos").value="";price();squad();league()};
 const undoLabel=()=>$("undo").textContent=$("sm").value?"Undo last for "+st.p[+$("sm").value]:"Undo last";$("sm").onchange=undoLabel;
 $("undo").onclick=()=>{if(!$("sm").value||!may(+$("sm").value))return;const m=+$("sm").value,acts=[];st.s.forEach((x,i)=>{if(x.m!==m||x.to!=null)return;if(x.au&&!admin)return;if(now(x)&&x.tr==null)acts.push({t:x.t||i,n:x.n,go:()=>{if(x.b)st.s=st.s.filter(y=>y.b!==x.b||y.to!=null||y.tr!=null);else st.s.splice(i,1)},b:x.b});
@@ -391,7 +392,7 @@ function parseCsv(text){const first=text.split(/\r?\n/)[0],sep=first.split(";").
 for(let i=0;i<text.length;i++){const c=text[i],cur=rows[rows.length-1],add=s=>cur[cur.length-1]+=s;
 if(q){if(c==='"'){if(text[i+1]==='"'){add('"');i++}else q=false}else add(c)}else if(c==='"')q=true;else if(c===sep)cur.push("");else if(c==="\n")rows.push([""]);else if(c!=="\r")add(c)}
 return rows.filter(r=>r.some(v=>v.trim()))}
-const money$=s=>{const t=String(s).replace(/[£,\s]/g,"").toUpperCase(),m=t.match(/^(\d+(?:\.\d+)?)([MK]?)$/);if(!m)return null;let v=+m[1];if(m[2]==="K")v/=1000;else if(!m[2]&&v>=10000)v/=1e6;return Math.round(v*1000)/1000};
+const money$=s=>{const t=String(s).replace(/[£,\s]/g,"").toUpperCase(),m=t.match(/^(\d+(?:\.\d+)?)([MK]?)$/);if(!m)return null;let v=+m[1];if(m[2]==="K")v/=1000;else if(!m[2]&&v>=10000)v/=1e6;return up(v)};
 function importSquad(text){const say=t=>$("cmsg").textContent=t,m=+$("sm").value;
 if(!$("sm").value||!has(m))return say("No clubs yet. Do the draw first.");
 const rows=parseCsv(text.replace(/^\uFEFF/,"")),head=(rows.shift()||[]).map(v=>v.trim().toLowerCase());
