@@ -47,11 +47,16 @@ td input{width:5.5em;text-align:right}
 <section id="sign" hidden>
 <h2>Signing order and money left</h2><table id="ord"></table>
 <h2>Log a signing</h2>
-<div class="g"><select id="sm" aria-label="Manager"></select><input id="sn" placeholder="Player signed" aria-label="Player signed"><input id="sr" type="number" min="1" max="99" placeholder="Rating" aria-label="Rating"><input id="sf" type="number" min="0" step="0.1" placeholder="SoFIFA value £m" aria-label="SoFIFA value in millions"></div>
+<div class="g"><select id="sm" aria-label="Manager"></select><input id="sn" placeholder="Player signed" aria-label="Player signed"><input id="sr" type="number" min="1" max="99" placeholder="Rating" aria-label="Rating"><input id="sf" type="number" min="0" step="0.1" placeholder="SoFIFA value £m" aria-label="SoFIFA value in millions"><input id="spos" placeholder="Position (optional)" aria-label="Position" maxlength="12"></div>
 <div class="row"><button id="add">Add signing</button><button id="undo">Undo last</button></div>
 <p><label><input type="checkbox" id="own"> Already at my club (free, not a signing)</label></p>
 <p id="price"></p>
 <div id="msg" aria-live="polite"></div>
+<h2>Upload a squad (CSV)</h2>
+<p>Columns: name, value, ovr, position. Players are added free to the manager chosen above, as already at the club.</p>
+<input type="file" id="csv" accept=".csv,text/csv" aria-label="Squad CSV file" style="width:100%">
+<div class="row"><button id="tpl">Download blank CSV</button></div>
+<div id="cmsg" aria-live="polite"></div>
 <h2>Squads and contracts</h2><div class="scroll"><table id="log"></table></div>
 <h2>Free agents</h2><table id="free"></table>
 <h2>Rules</h2>
@@ -167,12 +172,13 @@ const start=x=>x.rn&&x.rn.length?x.rn[x.rn.length-1].sn:(x.sn||1),due=x=>!x.rel&
 const left$=n=>Math.round((funds(n)-spent(n))*10)/10;
 const freeAgents=()=>{const m=new Map();st.s.forEach(x=>m.set(norm(x.n),x));return[...m.values()].filter(x=>x.rel)};
 const rate=name=>{const x=freeAgents().find(x=>norm(x.n)===norm(name));return x?(st.season-x.rel>=2?.5:.75):1};
+const info=x=>x.n+" ("+x.r+(x.p?" "+x.p:"")+(x.v?", £"+x.v+"m":"")+")";
 function contracts(){const l=$("log"),fr=$("free");
 fr.textContent="";row(fr,["Player","Rating","Price"],1);const fa=freeAgents();if(!fa.length)row(fr,["None yet","",""]);
-fa.forEach(x=>row(fr,[x.n,x.r,(rate(x.n)*100)+"% of value"]));
+fa.forEach(x=>row(fr,[x.n+(x.p?" ("+x.p+")":""),x.r,(rate(x.n)*100)+"% of value"]));
 if(typing(l))return;l.textContent="";row(l,["Manager","Player","Until"],1);
 const act=st.s.filter(x=>!x.rel).sort((a,b)=>a.m-b.m||start(a)-start(b));if(!act.length)row(l,["—","No signings yet","—"]);
-act.forEach(x=>{const name=el("div",x.n+" ("+x.r+")");let until="S"+(start(x)+2);
+act.forEach(x=>{const name=el("div",info(x));let until="S"+(start(x)+2);
 if(due(x)){until="Due";const v=el("input");v.type="number";v.min=0;v.step=.1;v.placeholder="Value £m";v.setAttribute("aria-label","SoFIFA value for "+x.n);
 const renew=el("button","Renew"),rel=el("button","Release"),say=t=>$("msg").textContent=t;renew.disabled=rel.disabled=!canW;
 renew.onclick=()=>{const val=+v.value;if(!has(x.m))return say("Do the draw first.");if(!(val>0))return say("Enter "+x.n+"'s current SoFIFA value.");const cost=r1(val/3);
@@ -198,11 +204,34 @@ if(own&&freeAgents().some(x=>norm(x.n)===norm(n)))return say(n+" is a free agent
 if(st.s.some(x=>!x.rel&&norm(x.n)===norm(n)))return say(n+" has already been signed.");
 if(!own&&r>=84&&st.s.some(x=>x.m===m&&!x.ex&&now(x)&&x.r>=84))return say(st.p[m]+" already has an 84+ player.");
 const f=own?0:r1(v*rate(n));if(f>left$(m))return say(st.p[m]+" only has £"+left$(m)+"m left.");
-st.s.push({m,n,r,f,sn:st.season,t:Date.now(),...(own&&{ex:1})});save();say(own?"Added "+n+" to the squad.":"Added "+n+" for £"+f+"m.");$("sn").value=$("sr").value=$("sf").value="";price();squad();league()};
-$("undo").onclick=()=>{const acts=[];st.s.forEach((x,i)=>{if(now(x))acts.push({t:x.t||i,n:x.n,go:()=>st.s.splice(i,1)});
+st.s.push({m,n,r,f,sn:st.season,t:Date.now(),p:$("spos").value.trim().toUpperCase(),...(!own&&{v}),...(own&&{ex:1})});save();say(own?"Added "+n+" to the squad.":"Added "+n+" for £"+f+"m.");$("sn").value=$("sr").value=$("sf").value=$("spos").value="";price();squad();league()};
+$("undo").onclick=()=>{const acts=[];st.s.forEach((x,i)=>{if(now(x))acts.push({t:x.t||i,n:x.n,go:()=>{if(x.b)st.s=st.s.filter(y=>y.b!==x.b);else st.s.splice(i,1)},b:x.b});
 const q=(x.rn||[])[(x.rn||[]).length-1];if(q&&q.sn===st.season)acts.push({t:q.t,n:x.n,go:()=>x.rn.pop()});
 if(x.rel&&x.rs===st.season)acts.push({t:x.rt,n:x.n,go:()=>{delete x.rel;delete x.rs;delete x.rt}})});
-const last=acts.sort((a,b)=>b.t-a.t)[0];if(last){last.go();save()}$("msg").textContent=last?"Undone: "+last.n+".":"Nothing to undo.";squad();league()};
+const last=acts.sort((a,b)=>b.t-a.t)[0];if(last){last.go();save()}$("msg").textContent=last?(last.b?"Undone: the CSV upload.":"Undone: "+last.n+"."):"Nothing to undo.";squad();league()};
+function parseCsv(text){const first=text.split(/\r?\n/)[0],sep=first.split(";").length>first.split(",").length?";":",";const rows=[[""]];let q=false;
+for(let i=0;i<text.length;i++){const c=text[i],cur=rows[rows.length-1],add=s=>cur[cur.length-1]+=s;
+if(q){if(c==='"'){if(text[i+1]==='"'){add('"');i++}else q=false}else add(c)}else if(c==='"')q=true;else if(c===sep)cur.push("");else if(c==="\n")rows.push([""]);else if(c!=="\r")add(c)}
+return rows.filter(r=>r.some(v=>v.trim()))}
+const money$=s=>{const t=String(s).replace(/[£,\s]/g,"").toUpperCase(),m=t.match(/^(\d+(?:\.\d+)?)([MK]?)$/);if(!m)return null;let v=+m[1];if(m[2]==="K")v/=1000;else if(!m[2]&&v>=10000)v/=1e6;return Math.round(v*1000)/1000};
+function importSquad(text){const say=t=>$("cmsg").textContent=t,m=+$("sm").value;
+if(!$("sm").value||!has(m))return say("No clubs yet. Do the draw first.");
+const rows=parseCsv(text.replace(/^\uFEFF/,"")),head=(rows.shift()||[]).map(v=>v.trim().toLowerCase());
+const col=(...names)=>head.findIndex(v=>names.includes(v)),N=col("name","player"),V=col("value","value £m"),O=col("ovr","overall","rating"),P=col("position","pos","positions");
+if(N<0||V<0||O<0||P<0)return say("The first line must be: name,value,ovr,position");
+const batch=Date.now(),skip=[];let added=0;
+rows.forEach(c=>{const n=(c[N]||"").trim().slice(0,60),r=+(c[O]||"").trim(),v=money$(c[V]||"");
+if(!n)return;
+if(!Number.isInteger(r)||r<1||r>99)return skip.push(n+" (check ovr)");
+if(v===null)return skip.push(n+" (check value, use £)");
+if(st.s.some(x=>!x.rel&&norm(x.n)===norm(n)))return skip.push(n+" (already in a squad)");
+if(freeAgents().some(x=>norm(x.n)===norm(n)))return skip.push(n+" (free agent)");
+st.s.push({m,n,r,f:0,v,p:(c[P]||"").trim().toUpperCase().slice(0,12),sn:st.season,t:batch,b:batch,ex:1});added++});
+if(added)save();say("Added "+added+" to "+st.p[m]+"."+(skip.length?" Skipped: "+skip.join(", ")+".":""));squad();league()}
+$("csv").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!canW||f.size>200000){$("cmsg").textContent="Couldn't upload that file.";e.target.value="";return}
+const buf=await f.arrayBuffer();let text;try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(x){text=new TextDecoder("windows-1252").decode(buf)}
+importSquad(text);e.target.value=""};
+$("tpl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["name,value,ovr,position\n"],{type:"text/csv"}));a.download="squad.csv";a.click()};
 function standings(){const T2=st.p.map((p,n)=>({n,P:0,W:0,D:0,L:0,F:0,A:0,pts:0}));
 st.r.forEach(m=>[[m.h,m.x,m.y],[m.a,m.y,m.x]].forEach(([n,f,a])=>{const k=T2[n];k.P++;k.F+=f;k.A+=a;if(f>a){k.W++;k.pts+=3}else if(f<a)k.L++;else{k.D++;k.pts++}}));
 return T2.sort((a,b)=>b.pts-a.pts||(b.F-b.A)-(a.F-a.A)||b.F-a.F||a.n-b.n)}
@@ -283,7 +312,7 @@ return[["League",["Player","P","W","D","L","GF","GA","GD","Pts","Money left £m"
 ["Draw",["Player","Club","Tier","Budget £m","Prize £m"],holders().map(n=>[st.p[n],st.d[n].c,T[st.d[n].i][0],funds(n),st.prize[n]||0])],
 ["History",["Season","Winner","Club","Pts"],st.hist.map(x=>[x.s,x.w,x.c,x.pts])],
 ["Results",["Home","Home goals","Away goals","Away"],st.r.map(m=>[st.p[m.h],m.x,m.y,st.p[m.a]])],
-["Signings",["Manager","Signing","Rating","Paid £m","Signed season","Contract until","Status"],st.s.map(x=>[st.p[x.m],x.n,x.r,x.f,x.sn||1,start(x)+2,x.rel?"Released":due(x)?"Due":x.ex?"Own player":"Signed"])],
+["Signings",["Manager","Signing","Rating","Paid £m","Signed season","Contract until","Status","Position","Value £m"],st.s.map(x=>[st.p[x.m],x.n,x.r,x.f,x.sn||1,start(x)+2,x.rel?"Released":due(x)?"Due":x.ex?"Own player":"Signed",x.p||"",x.v??""])],
 ["Clubs",["Club","Tier","Budget £m","In wheel"],clubs.map(k=>[k.c,T[k.i][0],bud(k),st.x[k.c]?"No":"Yes"])]]}
 if(window.XLSX){$("exp").hidden=false;$("dl").onclick=()=>{const wb=XLSX.utils.book_new();sheets().forEach(([n,head,rows])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),n));XLSX.writeFile(wb,"FC27 league.xlsx");$("xmsg").textContent="Saved."}}
 function note(t){$("sync").textContent=t}
