@@ -120,6 +120,7 @@ nav button{padding-left:2px;padding-right:2px;font-size:.95em}#mgr,#pins{width:1
 <li>You can sell any player who is in contract. A sale pays a third of the SoFIFA value recorded for the player (only Admin can change it), rounded up to the nearest £0.1m, and puts them in free agency.</li>
 <li>No two managers can sign the same player.</li>
 <li>Values and prices are always rounded up to the nearest £0.1m.</li>
+<li>The page doesn't fetch values for you. If SoFIFA lists a player at 0, use the CM Tracker value instead, including in a CSV before you upload it. A player logged without a value can't be sold until Admin sorts it.</li>
 <li>Enter the player's SoFIFA value in pounds and the price is worked out for you. Set SoFIFA to show £ before you look players up.</li>
 </ul>
 <h2>Contracts</h2>
@@ -170,7 +171,7 @@ nav button{padding-left:2px;padding-right:2px;font-size:.95em}#mgr,#pins{width:1
 <div class="row"><button id="all">Put all clubs back</button></div>
 <table id="list"></table>
 </section>
-<p>Ratings: fifagamenews.com, FC 27 team star ratings (15 Sep 2026). Updates in the game or on SoFIFA may differ.</p>
+<p>Please check SoFIFA values. If a value is listed as 0, take the CM Tracker value.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
