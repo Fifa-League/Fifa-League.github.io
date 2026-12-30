@@ -489,8 +489,8 @@ function standings(){const T2=st.p.map((p,n)=>({n,P:0,W:0,D:0,L:0,F:0,A:0,pts:0}
 st.r.forEach(m=>[[m.h,m.x,m.y],[m.a,m.y,m.x]].forEach(([n,f,a])=>{const k=T2[n];k.P++;k.F+=f;k.A+=a;if(f>a){k.W++;k.pts+=3}else if(f<a)k.L++;else{k.D++;k.pts++}}));
 return T2.sort((a,b)=>b.pts-a.pts||(b.F-b.A)-(a.F-a.A)||b.F-a.F||a.n-b.n)}
 function league(){$("rundo").disabled=!any();const t=$("tbl");t.textContent="";const T2=standings();
-row(t,["Player","P","W","D","L","GD","Pts","£"],1);
-T2.forEach((k,i)=>row(t,[(i+1)+". "+st.p[k.n],k.P,k.W,k.D,k.L,k.F-k.A,k.pts,has(k.n)?left$(k.n):"—"]));season(T2);
+row(t,["Player","P","W","D","L","GD","Pts"],1);
+T2.forEach((k,i)=>row(t,[(i+1)+". "+st.p[k.n],k.P,k.W,k.D,k.L,k.F-k.A,k.pts]));season(T2);
 fixes();fixtures();mgr();history$();navs()}
 let edit=null;
 function saveScore(){const say=t=>$("rmsg").textContent=t;if(!edit||!any())return say("Sign in with your PIN first.");const{h:a,a:b,x,y}=edit;
