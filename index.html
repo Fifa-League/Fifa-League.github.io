@@ -129,7 +129,8 @@ nav button{padding-left:2px;padding-right:2px;font-size:.95em}#mgr,#pins{width:1
 <ul>
 <li>Your club's squad loads free when you draw it. Get a new club and the old club's base players are swapped for the new ones. Players you signed stay with you.</li>
 <li>Players already at your club are free to log and don't count as signings, but they do count towards the 84+ limit. Their 3 season contract starts when logged.</li>
-<li>Contracts last 3 seasons. Then pay a third of the current SoFIFA value for 3 more, or release the player. Do this before signing anyone new.</li>
+<li>Contracts last 3 seasons. Then renew for 3 more or release the player. Do this before signing anyone new.</li>
+<li>Loyalty contracts: players from your base squad renew for 10% of their current SoFIFA value. Players you signed cost a third. A base squad player who moves to another manager loses the discount.</li>
 <li>Released players cost 75% of value for their first 2 seasons as free agents, then 50%. Never-signed players cost full value.</li>
 </ul>
 <h2>Matches</h2>
@@ -217,12 +218,12 @@ const clubs=T.flatMap(([t,s,,n],i)=>n.split(",").filter(Boolean).map(c=>({c,s,i}
 const B=[50,64,78,92,106,120],BB={"Como":0,"Crystal Palace":0,"Sunderland":0,"Leeds United":0,"Real Sociedad":0,"VfB Stuttgart":0,"Everton":0,"Sporting CP":0,"PSV":1,"Lazio":1,"Fulham":1,"AS Monaco":1,"Lyon":1,"Al Hilal":1,"Ajax":1,"Hoffenheim":1,"Celta Vigo":1,"Rayo Vallecano":1,"Olympiacos":2,"Rennes":2,"Lille":2,"Lens":2,"Beşiktaş":2,"Al Nassr":2,"Eintracht Frankfurt":2,"Freiburg":2,"Bologna":2,"Osasuna":2,"Ipswich":3,"Valencia":3,"Marseille":3,"Al Qadsiah":3,"Flamengo":3,"Sevilla":3,"Trabzonspor":3,"Feyenoord":3,"Fiorentina":3,"Mainz":3,"Atlético Mineiro":4,"Torino":4,"Paris FC":4,"West Ham":4,"Boca Juniors":4,"Espanyol":4,"Nice":4,"Club Brugge":4,"River Plate":4,"Deportivo La Coruña":4,"AEK Athens":5,"Palmeiras":5,"Getafe":5,"Borussia Mönchengladbach":5,"Panathinaikos":5,"Hull City":5,"Coventry City":5,"Braga":5,"Wolves":5,"Augsburg":5};
 const KEY="fc27draw3";let st={p:Array.from({length:8},(_,i)=>"Player "+(i+1)),d:[],b2:T.map(t=>t[2]),pool:"0"};
 try{let o=JSON.parse(localStorage.getItem(KEY));if(!o){o=JSON.parse(localStorage.getItem("fc27draw2"));if(o)delete o.b}Object.assign(st,o||{})}catch(e){}
-st.s=st.s||[];st.r=st.r||[];st.season=st.season||1;st.skip=!!st.skip;st.prize=st.prize||[];st.carry=st.carry||[];st.prev=st.prev||null;st.hist=st.hist||[];st.pins=st.pins||[];st.bids=st.bids||[];st.win=st.win!==false;st.add=st.add||[];st.abids=st.abids||[];st.done=st.done||{};st.z=st.z||[50,40,30,25,20,15,10,5];
+st.s=st.s||[];st.r=st.r||[];st.season=st.season||1;st.skip=!!st.skip;st.prize=st.prize||[];st.carry=st.carry||[];st.prev=st.prev||null;st.hist=st.hist||[];st.pins=st.pins||[];st.bids=st.bids||[];st.win=st.win!==false;st.add=st.add||[];st.abids=st.abids||[];st.done=st.done||{};st.z3=st.z3||[60,55,50,45,40,36,33,30];
 const has=n=>!!st.d[n],drawn=()=>st.p.every((_,n)=>has(n)),done=()=>st.skip||drawn(),slot=()=>st.p.findIndex((_,n)=>!has(n)),holders=()=>st.p.map((_,n)=>n).filter(has);
 const complete=()=>new Set(st.r.map(m=>Math.min(m.h,m.a)+"-"+Math.max(m.h,m.a))).size>=28;
 const now=x=>(x.sn||1)===st.season;st.x=st.x||{};st.o=st.o||{};st.o2=st.o2||{};st.b3=st.b3||B.slice();st.pos=st.pos||[];
 let db=null,live=false,canW=true,owner=true;const remote={},queue={};
-const SEC={names:["p"],setup:["b2","x","o","h","add","o2","b3"],draw:["d"],signings:["s","bids"],results:["r"],season:["season","skip","prize","carry","prev","z","hist","pos"],pins:["pins"],window:["win","done"]};
+const SEC={names:["p"],setup:["b2","x","o","h","add","o2","b3"],draw:["d"],signings:["s","bids"],results:["r"],season:["season","skip","prize","carry","prev","z3","hist","pos"],pins:["pins"],window:["win","done"]};
 const pack=k=>JSON.stringify(Object.fromEntries(SEC[k].filter(f=>st[f]!==undefined).map(f=>[f,st[f]])));
 function push(){if(!db||!live||!canW)return;Object.keys(SEC).forEach(k=>{const j=pack(k);if(j===remote[k])return;remote[k]=j;
 queue[k]=(queue[k]||Promise.resolve()).then(()=>db.doc("league/"+k).set(JSON.parse(j))).catch(()=>{delete remote[k];note("Couldn't save to the shared league. Check your connection and try again.")})})}
@@ -277,11 +278,11 @@ const me=mine();vs.hidden=!admin;
 if(typing(l))return;l.textContent="";if(!admin&&me===null)return void row(l,["Sign in (top right) to see your squad."]);row(l,["Manager","Player","Until"],1);
 const act=st.s.filter(x=>!x.rel&&(admin?vs.value==="all"||x.m===+vs.value:x.m===me)).sort((a,b)=>a.m-b.m||start(a)-start(b));if(!act.length)row(l,["—","No signings yet","—"]);
 act.forEach(x=>{const name=el("div",info(x));let until="S"+(start(x)+2);
-if(due(x))until="Due";
+if(due(x))until="Due"+(x.ex?" (10%)":"");
 if(!may(x.m)){}
 else if(due(x)){const v=el("input");v.type="number";v.min=0;v.step=.1;v.placeholder="Value £m";v.setAttribute("aria-label","SoFIFA value for "+x.n);
 const renew=el("button","Renew"),rel=el("button","Release"),say=t=>$("msg").textContent=t;renew.disabled=rel.disabled=!may(x.m);
-renew.onclick=()=>{const val=up(+v.value);if(!has(x.m))return say("Do the draw first.");if(!(val>0))return say("Enter "+x.n+"'s current SoFIFA value.");const cost=up(val/3);
+renew.onclick=()=>{const val=up(+v.value);if(!has(x.m))return say("Do the draw first.");if(!(val>0))return say("Enter "+x.n+"'s current SoFIFA value.");const cost=up(val/(x.ex?10:3));
 if(cost>left$(x.m))return say(st.p[x.m]+" only has £"+left$(x.m)+"m left.");
 if(renew.textContent==="Renew"){renew.textContent="Pay £"+cost+"m?";return}(x.rn=x.rn||[]).push({sn:st.season,f:cost,t:Date.now()});save();say("Renewed "+x.n+".");renew.blur();v.blur();squad();league()};
 rel.onclick=()=>{if(rel.textContent==="Release"){rel.textContent="Sure?";return}x.rel=start(x)+3;x.rs=st.season;x.rt=Date.now();save();say("Released "+x.n+".");rel.blur();squad();league()};
@@ -493,10 +494,10 @@ del.onclick=()=>{if(del.textContent==="X"){del.textContent="Sure?";return}st.r=s
 row(t,[st.p[m.h]+" v "+st.p[m.a],box,del])})}
 function season(T2){const end=complete(),played=st.r.length;$("shead").textContent="Season "+st.season;
 $("sstat").textContent=end?"Season over. "+st.p[T2[0].n]+" wins! Prize money is paid when Admin starts the next season.":played+" of 28 matches played.";
-const z=$("prz");z.textContent="";row(z,["Finish","Prize"],1);st.z.forEach((v,i)=>row(z,[end?(i+1)+". "+st.p[T2[i].n]:"Place "+(i+1),"£"+v+"m"]));
+const z=$("prz");z.textContent="";row(z,["Finish","Prize"],1);st.z3.forEach((v,i)=>row(z,[end?(i+1)+". "+st.p[T2[i].n]:"Place "+(i+1),"£"+v+"m"]));
 $("ainfo").textContent="Season "+st.season+". "+(done()?"Draw closed.":"Draw open.")+" "+played+" of 28 matches played.";
 $("skip").disabled=!canW||done();$("redo").disabled=!canW||played>0;$("next").disabled=!canW||!end;
-const y=$("zed");if(!typing(y)){y.textContent="";row(y,["Finish","£m"],1);st.z.forEach((v,i)=>{const x=el("input");x.type="number";x.min=0;x.value=v;x.setAttribute("aria-label","Prize for place "+(i+1));x.onchange=()=>{st.z[i]=Math.max(0,+x.value);save();league()};row(y,[i+1,x])})}}
+const y=$("zed");if(!typing(y)){y.textContent="";row(y,["Finish","£m"],1);st.z3.forEach((v,i)=>{const x=el("input");x.type="number";x.min=0;x.value=v;x.setAttribute("aria-label","Prize for place "+(i+1));x.onchange=()=>{st.z3[i]=Math.max(0,+x.value);save();league()};row(y,[i+1,x])})}}
 function history$(){const t=$("hist");t.textContent="";row(t,["Season","Winner","Pts"],1);
 if(!st.hist.length)row(t,["—","No champions yet","—"]);
 st.hist.slice().reverse().forEach(x=>row(t,[x.s,x.w+(x.c?" ("+x.c+")":""),x.pts]))}
@@ -511,7 +512,7 @@ twice($("redo"),"Open draw again",()=>{st.skip=false;st.d=[];st.carry=[];save();
 twice($("next"),"Start next season",()=>{if(!complete())return;const T2=standings(),w=T2[0];
 st.hist.push({s:st.season,w:st.p[w.n],c:has(w.n)?st.d[w.n].c:"",pts:w.pts});
 st.prev={d:st.p.map((_,n)=>st.d[n]||null),left:st.p.map((_,n)=>has(n)?left$(n):null)};
-st.prize=[];st.pos=[];T2.forEach((k,i)=>{st.prize[k.n]=st.z[i];st.pos[k.n]=i});st.season++;st.d=[];st.carry=[];st.r=[];st.skip=false;save();$("smsg").textContent="Season "+st.season+" started. Prize money added. Spin on the Draw tab, or skip the draw.";redraw()});
+st.prize=[];st.pos=[];T2.forEach((k,i)=>{st.prize[k.n]=st.z3[i];st.pos[k.n]=i});st.season++;st.d=[];st.carry=[];st.r=[];st.skip=false;save();$("smsg").textContent="Season "+st.season+" started. Prize money added. Spin on the Draw tab, or skip the draw.";redraw()});
 const VIEWS=["draw","sign","trade","league","history","rules","news"];
 function tab(n){[...VIEWS,"lock","admin"].forEach(s=>$(s).hidden=s!==n);[...VIEWS,"admin"].forEach(s=>$("t-"+s).setAttribute("aria-pressed",s===n||(s==="admin"&&n==="lock")));navs();if(n==="draw"&&!busy)fill()}
 function fixtures(){const box=$("fxl");if(typing(box))return;box.textContent="";let r=[0,1,2,3,4,5,6,7];
@@ -550,7 +551,7 @@ return[["League",["Player","P","W","D","L","GF","GA","GD","Pts","Money left £m"
 ["Clubs",["Club","Band","Budget £m","In wheel"],clubs.filter(k=>k.s===4).map(k=>[k.c,tier(k),bud(k),st.x[k.c]?"No":"Yes"])]]}
 if(window.XLSX){$("exp").hidden=false;$("dl").onclick=()=>{const wb=XLSX.utils.book_new();sheets().forEach(([n,head,rows])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...rows]),n));XLSX.writeFile(wb,"FC27 league.xlsx");$("xmsg").textContent="Saved."}}
 function note(t){$("sync").textContent=t}
-const blank=()=>({add:[],p:Array.from({length:8},(_,i)=>"Player "+(i+1)),d:[],b2:T.map(t=>t[2]),s:[],r:[],x:{},o:{},o2:{},b3:B.slice(),pos:[],h:undefined,season:1,skip:false,prize:[],carry:[],prev:null,hist:[],pins:[],bids:[],abids:[],done:{},win:true,z:[50,40,30,25,20,15,10,5]});
+const blank=()=>({add:[],p:Array.from({length:8},(_,i)=>"Player "+(i+1)),d:[],b2:T.map(t=>t[2]),s:[],r:[],x:{},o:{},o2:{},b3:B.slice(),pos:[],h:undefined,season:1,skip:false,prize:[],carry:[],prev:null,hist:[],pins:[],bids:[],abids:[],done:{},win:true,z3:[60,55,50,45,40,36,33,30]});
 function redraw(){st.p.forEach((p,n)=>{const i=$("p"+n);if(document.activeElement!==i)i.value=p});B.forEach((v,n)=>{const i=$("b"+n);if(document.activeElement!==i)i.value=st.b3[n]});draw();if(!busy)fill()}
 function gate(){["spin","reset","add","undo","rundo"].forEach(id=>$(id).disabled=!canW);st.p.forEach((p,n)=>$("p"+n).disabled=!canW);$("t-admin").hidden=!canW;draw()}
 (async()=>{if(st.pw){st.h=await hash(st.pw);delete st.pw}
