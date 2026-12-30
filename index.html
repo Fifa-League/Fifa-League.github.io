@@ -34,6 +34,7 @@ td input{width:5.5em;text-align:right}
 details>summary{cursor:pointer;margin:16px 0 8px}#acct>summary{margin:0}.score{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}.score input{width:3.2em}
 nav button{padding-left:2px;padding-right:2px;font-size:.95em}#mgr,#pins{width:100%;table-layout:fixed;box-sizing:border-box}#mgr input,#mgr select,#pins input,#pins button{width:100%!important;min-width:0;box-sizing:border-box;padding-left:4px;padding-right:4px}#mgr td,#mgr th,#pins td,#pins th{padding-left:3px;padding-right:3px;overflow:hidden;text-overflow:ellipsis}
 dialog{width:min(92vw,520px);max-height:85vh;overflow:auto;background:var(--card);color:var(--fg);border:3px solid var(--fg);box-shadow:6px 6px 0 var(--edge);padding:18px}dialog::backdrop{background:rgba(0,0,0,.75)}#cin{margin:0 0 10px;color:var(--gold)}#cib p{margin:0 0 12px;color:var(--fg)}#cib b{display:block;font-weight:400;color:var(--acc)}
+#addh{font:13px/1.6 "Press Start 2P",monospace;color:var(--acc);margin:32px 0 10px}#addmsg{color:var(--gold)}
 </style>
 </head><body>
 <main>
@@ -54,26 +55,27 @@ dialog{width:min(92vw,520px);max-height:85vh;overflow:auto;background:var(--card
 <div class="row"><button id="copy">Copy results</button><button id="reset">Reset draw</button></div>
 </section>
 <section id="sign" hidden>
-<h2>Money left</h2><table id="ord"></table>
 <div id="over"></div>
 <p id="snote"></p>
-<div id="addbox">
-<h2 id="addh">Add a player already at your club</h2>
+<h2>Squads and contracts</h2><div class="g"><select id="vs" aria-label="Squad to show"></select><button id="about">About this club</button></div><div id="msg" aria-live="polite"></div><div class="scroll"><table id="log"></table></div>
+<details id="addbox">
+<summary id="addh">Add a player already at your club</summary>
 <div class="g"><select id="sm" aria-label="Manager"></select><input id="sn" placeholder="Player name" aria-label="Player name"><input id="sr" type="number" min="1" max="99" placeholder="Rating" aria-label="Rating"><input id="sf" type="number" min="0" step="0.1" placeholder="SoFIFA value £m" aria-label="SoFIFA value in millions"><input id="spos" placeholder="Position (optional)" aria-label="Position" maxlength="12"></div>
 <p id="ownrow"><label><input type="checkbox" id="own"> Already at my club (free, not a signing)</label></p>
 <p id="price"></p>
 <div class="row"><button id="add">Add player</button><button id="undo">Undo last</button></div>
+<div id="addmsg" aria-live="polite"></div>
 <details><summary>Upload a squad (CSV)</summary>
 <p>Columns: name, value, ovr, position. Players are added free to the manager chosen above, as already at the club.</p>
 <input type="file" id="csv" accept=".csv,text/csv" aria-label="Squad CSV file" style="width:100%">
 <div class="row"><button id="tpl">Download blank CSV</button></div>
 <div id="cmsg" aria-live="polite"></div>
 </details>
-</div>
-<h2>Squads and contracts</h2><div class="g"><select id="vs" aria-label="Squad to show"></select><button id="about">About this club</button></div><div id="msg" aria-live="polite"></div><div class="scroll"><table id="log"></table></div>
+</details>
 </section>
 <section id="trade" hidden>
 <p id="wins" role="status"></p>
+<h2>Money left</h2><table id="ord"></table>
 <div id="market">
 <div class="g"><select id="bm" aria-label="Bidding manager"></select></div>
 <p id="tnote"></p>
@@ -441,7 +443,7 @@ $("tnote").textContent=!any()?"Sign in to place bids.":off?"You need a club befo
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
 const price=()=>{const own=$("own").checked,v=+$("sf").value,k=rate($("sn").value);$("add").textContent=own?"Add to squad":"Add signing";$("price").textContent=!own&&v>0?"Price: £"+up(up(v)*k)+"m ("+k*100+"% of value)":""};
 $("sn").oninput=$("sf").oninput=$("own").onchange=price;
-$("add").onclick=()=>{const say=t=>$("msg").textContent=t,m=+$("sm").value,n=$("sn").value.trim(),r=+$("sr").value,v=up(+$("sf").value),own=$("own").checked;
+$("add").onclick=()=>{const say=t=>$("addmsg").textContent=t,m=+$("sm").value,n=$("sn").value.trim(),r=+$("sr").value,v=up(+$("sf").value),own=$("own").checked;
 if(!$("sm").value||!may(m))return say("Sign in with your PIN first.");
 if(!$("sm").value||!has(m))return say("No clubs yet. Do the draw first.");
 if(!own&&st.s.some(x=>x.m===m&&due(x)))return say(st.p[m]+" must renew or release expired contracts first.");
@@ -459,7 +461,7 @@ const undoLabel=()=>$("undo").textContent=$("sm").value?"Undo last for "+st.p[+$
 $("undo").onclick=()=>{if(!$("sm").value||!may(+$("sm").value))return;const m=+$("sm").value,acts=[];st.s.forEach((x,i)=>{if(x.m!==m||x.to!=null)return;if(x.au&&!admin)return;if(now(x)&&x.tr==null&&!x.k)acts.push({t:x.t||i,n:x.n,go:()=>{if(x.b)st.s=st.s.filter(y=>y.b!==x.b||y.to!=null||y.tr!=null);else st.s.splice(i,1)},b:x.b});
 const q=(x.rn||[])[(x.rn||[]).length-1];if(q&&q.sn===st.season)acts.push({t:q.t,n:x.n,go:()=>x.rn.pop()});
 if(x.rel&&x.rs===st.season)acts.push({t:x.rt,n:x.n,go:()=>{if(st.s.some(y=>y!==x&&!y.rel&&norm(y.n)===norm(x.n)))return x.n+" has since been signed again, so undo that signing first.";delete x.rel;delete x.rs;delete x.rt;delete x.sold;delete x.vol}})});
-const last=acts.sort((a,b)=>b.t-a.t)[0];const err=last&&last.go();if(err){$("msg").textContent=err;return}if(last)save();$("msg").textContent=last?(last.b?"Undone: the CSV upload.":"Undone: "+last.n+"."):"Nothing to undo.";squad();league()};
+const last=acts.sort((a,b)=>b.t-a.t)[0];const err=last&&last.go();if(err){$("addmsg").textContent=err;return}if(last)save();$("addmsg").textContent=last?(last.b?"Undone: the CSV upload.":"Undone: "+last.n+"."):"Nothing to undo.";squad();league()};
 function parseCsv(text){const first=text.split(/\r?\n/)[0],sep=first.split(";").length>first.split(",").length?";":",";const rows=[[""]];let q=false;
 for(let i=0;i<text.length;i++){const c=text[i],cur=rows[rows.length-1],add=s=>cur[cur.length-1]+=s;
 if(q){if(c==='"'){if(text[i+1]==='"'){add('"');i++}else q=false}else add(c)}else if(c==='"')q=true;else if(c===sep)cur.push("");else if(c==="\n")rows.push([""]);else if(c!=="\r")add(c)}
