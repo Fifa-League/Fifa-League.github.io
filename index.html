@@ -35,6 +35,7 @@ details>summary{cursor:pointer;margin:16px 0 8px}#acct>summary{margin:0}.score{d
 nav button{padding-left:2px;padding-right:2px;font-size:.95em}#mgr,#pins{width:100%;table-layout:fixed;box-sizing:border-box}#mgr input,#mgr select,#pins input,#pins button{width:100%!important;min-width:0;box-sizing:border-box;padding-left:4px;padding-right:4px}#mgr td,#mgr th,#pins td,#pins th{padding-left:3px;padding-right:3px;overflow:hidden;text-overflow:ellipsis}
 dialog{width:min(92vw,520px);max-height:85vh;overflow:auto;background:var(--card);color:var(--fg);border:3px solid var(--fg);box-shadow:6px 6px 0 var(--edge);padding:18px}dialog::backdrop{background:rgba(0,0,0,.75)}#cin{margin:0 0 10px;color:var(--gold)}#cib p{margin:0 0 12px;color:var(--fg)}#cib b{display:block;font-weight:400;color:var(--acc)}
 #addh{font:13px/1.6 "Press Start 2P",monospace;color:var(--acc);margin:32px 0 10px}#addmsg{color:var(--gold)}
+#kit{text-align:center}#kit svg{width:112px;height:144px;margin-top:12px}#kit p{margin:4px 0 12px}
 </style>
 </head><body>
 <main>
@@ -57,7 +58,7 @@ dialog{width:min(92vw,520px);max-height:85vh;overflow:auto;background:var(--card
 <section id="sign" hidden>
 <div id="over"></div>
 <p id="snote"></p>
-<h2>Squads and contracts</h2><div class="g"><select id="vs" aria-label="Squad to show"></select><button id="about">About this club</button></div><div id="msg" aria-live="polite"></div><div class="scroll"><table id="log"></table></div>
+<h2>Squads and contracts</h2><div class="g"><select id="vs" aria-label="Squad to show"></select><button id="about">About this club</button></div><div id="kit"></div><div id="msg" aria-live="polite"></div><div class="scroll"><table id="log"></table></div>
 <details id="addbox">
 <summary id="addh">Add a player already at your club</summary>
 <div class="g"><select id="sm" aria-label="Manager"></select><input id="sn" placeholder="Player name" aria-label="Player name"><input id="sr" type="number" min="1" max="99" placeholder="Rating" aria-label="Rating"><input id="sf" type="number" min="0" step="0.1" placeholder="SoFIFA value £m" aria-label="SoFIFA value in millions"><input id="spos" placeholder="Position (optional)" aria-label="Position" maxlength="12"></div>
@@ -287,12 +288,28 @@ if(d){add("History",d[0]);add("Best player",d[1]);add("Club legend",d[2]);add("P
 if(!$("ci").open)$("ci").showModal();$("ci").scrollTop=0}
 // a signed-in manager sees their new club once on their own device, whoever spun the wheel
 function newClub(){const n=mine();if(n===null||busy||!has(n)||$("ci").open)return;let v;try{v=localStorage.getItem("fcseen")}catch(e){return}if(v!==seen(n))showClub(n)}
+// home kit colours: shirt, second colour, pattern, shorts, socks
+const KITS={"Crystal Palace":["#d5202e","#1d4fbf","stripes","#1d4fbf","#1d4fbf"],"Como":["#1d4fbf","#fff","solid","#1d4fbf","#fff"],"Real Sociedad":["#1d4fbf","#fff","stripes","#fff","#fff"],"Sunderland":["#d5202e","#fff","stripes","#161616","#d5202e"],"VfB Stuttgart":["#fff","#d5202e","band","#fff","#fff"],"Leeds United":["#fff","#ffd52e","solid","#fff","#fff"],"Everton":["#1d4fbf","#fff","solid","#fff","#fff"],"Hoffenheim":["#1d4fbf","#fff","solid","#1d4fbf","#1d4fbf"],"Al Hilal":["#1d4fbf","#fff","solid","#1d4fbf","#1d4fbf"],"Rayo Vallecano":["#fff","#d5202e","sash","#fff","#fff"],"Celta Vigo":["#8fd0f0","#fff","solid","#fff","#8fd0f0"],"Olympiacos":["#d5202e","#fff","stripes","#d5202e","#d5202e"],"PSV":["#d5202e","#fff","stripes","#fff","#d5202e"],"Ajax":["#fff","#d5202e","band","#fff","#fff"],"Sporting CP":["#12804a","#fff","hoops","#161616","#12804a"],"Fulham":["#fff","#161616","solid","#161616","#fff"],"AS Monaco":["#d5202e","#fff","halves","#d5202e","#fff"],"Lyon":["#fff","#d5202e","band","#fff","#fff"],"Lazio":["#8fd0f0","#fff","solid","#fff","#8fd0f0"],"Al Nassr":["#ffd52e","#1d4fbf","solid","#1d4fbf","#ffd52e"],"Eintracht Frankfurt":["#161616","#fff","solid","#161616","#161616"],"Flamengo":["#d5202e","#161616","hoops","#fff","#161616"],"Osasuna":["#d5202e","#14234d","solid","#14234d","#14234d"],"Valencia":["#fff","#161616","solid","#161616","#fff"],"Trabzonspor":["#7b1c3a","#8fd0f0","stripes","#7b1c3a","#8fd0f0"],"Beşiktaş":["#fff","#161616","stripes","#161616","#fff"],"Marseille":["#fff","#8fd0f0","solid","#fff","#fff"],"Bologna":["#d5202e","#14234d","stripes","#fff","#14234d"],"Ipswich":["#1d4fbf","#fff","solid","#fff","#1d4fbf"],"Rennes":["#d5202e","#161616","solid","#161616","#d5202e"],"Lille":["#d5202e","#14234d","solid","#14234d","#d5202e"],"Lens":["#ffd52e","#d5202e","stripes","#161616","#d5202e"],"Freiburg":["#d5202e","#fff","solid","#161616","#d5202e"],"Al Qadsiah":["#d5202e","#ffd52e","solid","#d5202e","#d5202e"],"Paris FC":["#14234d","#8fd0f0","solid","#14234d","#14234d"],"Fiorentina":["#5b2a91","#fff","solid","#5b2a91","#5b2a91"],"Augsburg":["#fff","#d5202e","band","#fff","#fff"],"Hull City":["#f5a12d","#161616","stripes","#161616","#f5a12d"],"Braga":["#d5202e","#fff","sleeves","#fff","#d5202e"],"Panathinaikos":["#12804a","#fff","solid","#fff","#12804a"],"Boca Juniors":["#14234d","#ffd52e","band","#14234d","#14234d"],"River Plate":["#fff","#d5202e","sash","#161616","#fff"],"Getafe":["#1d4fbf","#fff","solid","#1d4fbf","#1d4fbf"],"Coventry City":["#8fd0f0","#fff","stripes","#fff","#8fd0f0"],"Atlético Mineiro":["#fff","#161616","stripes","#161616","#fff"],"Sevilla":["#fff","#d5202e","solid","#fff","#161616"],"Espanyol":["#1d4fbf","#fff","stripes","#1d4fbf","#1d4fbf"],"Palmeiras":["#12804a","#fff","solid","#fff","#12804a"],"AEK Athens":["#ffd52e","#161616","solid","#161616","#ffd52e"],"Feyenoord":["#d5202e","#fff","halves","#161616","#161616"],"Deportivo La Coruña":["#1d4fbf","#fff","stripes","#1d4fbf","#1d4fbf"],"Club Brugge":["#1d4fbf","#161616","stripes","#161616","#161616"],"Mainz":["#d5202e","#fff","solid","#fff","#d5202e"],"Wolves":["#f9a01b","#161616","solid","#161616","#f9a01b"],"Nice":["#d5202e","#161616","stripes","#161616","#161616"],"Torino":["#7b1c3a","#fff","solid","#fff","#161616"],"Borussia Mönchengladbach":["#fff","#12804a","solid","#fff","#fff"],"West Ham":["#7b1c3a","#8fd0f0","sleeves","#fff","#fff"]};
+const MAN=["....hhhh....","...hhhhhh...","...hsssshh..","...sessess..","...ssssss...","....ssss....","..aajjjjaa..",".aaajjjjaaa.",".ss.jjjj.ss.",".ss.jjjj.ss.","....nnnn....","...nnnnnn...","...ss..ss...","...kk..kk...","...kk..kk.ww","..bbb..bbbww"];
+// random looks, but the same player shows on every device
+const SKIN=["#f6d0b1","#e8b088","#c98a5e","#a86b42","#7d4a2c","#54301d"],HAIR=["#161616","#4a2c17","#8a5a2b","#e6c35c","#c0502a"];
+function looks(seed){let v=2166136261;for(const ch of seed)v=Math.imul(v^ch.charCodeAt(0),16777619);
+v=Math.imul(v^v>>>15,2246822519);v^=v>>>13;v>>>=0;return{s:SKIN[v%SKIN.length],h:HAIR[(v>>>8)%HAIR.length]}}
+function footballer(club,seed){const[j,c,pat,n,k]=KITS[club]||["#888","#fff","solid","#333","#888"],NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
+svg.setAttribute("viewBox","-1 -1 14 18");svg.setAttribute("shape-rendering","crispEdges");svg.setAttribute("role","img");svg.setAttribute("aria-label","Pixel footballer in "+club+" colours");
+const fixed={...looks(seed),e:"#161616",n,k,b:"#161616",w:"#fff"},box=(x,y,w,ht,f)=>{const r=document.createElementNS(NS,"rect");r.setAttribute("x",x);r.setAttribute("y",y);r.setAttribute("width",w);r.setAttribute("height",ht);r.setAttribute("fill",f);svg.append(r)};
+MAN.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!==".")box(x-.2,y-.2,1.4,1.4,"#e9e9ff")}));
+MAN.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch===".")return;let f=fixed[ch];
+if(ch==="a")f=pat==="sleeves"?c:pat==="halves"&&x>5?c:pat==="stripes"&&x%2?c:pat==="hoops"&&y%2?c:j;
+if(ch==="j")f=(pat==="stripes"&&x%2)||(pat==="hoops"&&y%2)||(pat==="halves"&&x>5)||(pat==="band"&&y===7)||(pat==="sash"&&(x-4)===(y-6))?c:j;
+box(x,y,1,1,f)}));return svg}
 function contracts(){excess();const l=$("log"),fr=$("free");
 fr.textContent="";row(fr,["Player","Rating","Price"],1);const fa=freeAgents();if(!fa.length)row(fr,["None yet","",""]);
 fa.forEach(x=>row(fr,[x.n+(x.p?" ("+x.p+")":""),x.r,(rate(x.n)*100)+"% of value"]));
 const vs=$("vs");options(vs,[["all","All squads"],...holders().map(n=>[n,st.p[n]+"'s squad"])]);
 if(view===null||(view!=="all"&&!has(+view)))vs.value=String(mine()??holders()[0]??"all");else vs.value=view;
 const me=mine();vs.hidden=!admin;const who=admin&&vs.value!=="all"?+vs.value:me;$("about").hidden=who===null||!has(who);$("about").onclick=()=>showClub(who);
+const kb=$("kit"),club=who!==null&&has(who)?st.d[who].c:"";if(kb.dataset.c!==who+club){kb.dataset.c=who+club;kb.textContent="";if(club)kb.append(footballer(club,who+":"+club),el("p",st.p[who]+" · "+club))}
 if(typing(l))return;l.textContent="";if(!admin&&me===null)return void row(l,["Sign in (top right) to see your squad."]);row(l,["Manager","Player","Until"],1);
 const act=st.s.filter(x=>!x.rel&&(admin?vs.value==="all"||x.m===+vs.value:x.m===me)).sort((a,b)=>a.m-b.m||start(a)-start(b));if(!act.length)row(l,["—","No signings yet","—"]);
 act.forEach(x=>{const name=el("div",info(x));let until="S"+(start(x)+2);
